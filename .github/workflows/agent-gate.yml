@@ -82,9 +82,9 @@ jobs:
 
       # 3. Calibrated non-inferiority gate + contract + judge health; posts the sticky comment and the report.
       - name: CalibraGate
-        uses: Micky659/calibragate@95494d818d62c0ad4ff02b56e1a68697ea61ef49
+        uses: Micky659/calibragate@053b15f34fad422829153ccfec41ea0db574fd0c
         with:
           baseline: ${{ runner.temp }}/baseline.jsonl
           candidate: evidence/run.jsonl
           blame-file: ${{ steps.base.outputs.blame }}
-          version: git+https://github.com/Micky659/calibragate@95494d818d62c0ad4ff02b56e1a68697ea61ef49
+          version: git+https://github.com/Micky659/calibragate@053b15f34fad422829153ccfec41ea0db574fd0c
