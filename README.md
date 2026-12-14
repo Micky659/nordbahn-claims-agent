@@ -43,7 +43,7 @@ no expected amount was typed by hand.
 ## What CI does on every PR
 
 [`.github/workflows/agent-gate.yml`](.github/workflows/agent-gate.yml). CI never calls a model, needs no secrets,
-and finishes in about a minute.
+and finishes in about a minute. Merging requires a PASS: under this repo's policy, INCONCLUSIVE blocks too.
 
 1. **Cassette freshness.** It replays the agent against the committed recording [`evidence/run.jsonl`](evidence/run.jsonl).
    If the PR changed a prompt, model, parameter or tool schema without re-recording, this step fails: the
@@ -81,7 +81,19 @@ calibragate sample-labels .calibragate/baseline.jsonl evidence/run.jsonl --budge
 calibragate label --import labels.csv      # after filling the human column with 1/0
 ```
 
-## Pull requests
+## Pull requests and what the gate said
 
-See the [pull requests](https://github.com/Micky659/test_agentic_CI/pulls?q=is%3Apr) of this repository for the gate
-in action.
+Every PR was recorded with real DeepSeek calls and gated by CI with none. The baseline on `master` passes 98 of 99
+runs (33 cases × 3 repeats).
+
+| PR | Change | Verdict | Evidence |
+|---|---|---|---|
+| [#1](https://github.com/Micky659/nordbahn-claims-agent/pull/1) | Drop the calculator tool: the resolver does the charter arithmetic itself (−21% tokens) | 🟡 **INCONCLUSIVE**, blocks | Pass rate 99% → 97%, 95% CI [−6.9, +2.9] pts: a drop this small can't be shown to stay within the 5-point margin with 33 cases. In two of three runs the model declares 25% of EUR 15.99 = EUR 3.9975 "below the EUR 4.00 minimum" (EUR 4.00 is due). `compute_compensation` usage 91% → 0% |
+| [#2](https://github.com/Micky659/nordbahn-claims-agent/pull/2) | Use the passenger's reported delay instead of the delay feed | 🔴 **REGRESSION** | 99% → 14%, CI [−97, −72] pts. 11 cases compute compensation without looking up the trip, breaking a mined precedence rule. Counterfactual blame: restoring the resolver repairs 28 of 29 regressions, restoring intake none |
+| [#3](https://github.com/Micky659/nordbahn-claims-agent/pull/3) | Never state an amount when the claim cannot be decided | 🔴 then 🟢 **PASS** | First push: quality improved (99% → 100%), but one reply cited a charter section that no tool had returned, so `citations.grounded` blocked it. The follow-up commit grounds the writer's fallback in a tool call: PASS |
+| [#4](https://github.com/Micky659/nordbahn-claims-agent/pull/4) | Reword one sentence of the intake prompt, without re-recording | ⛔ **STALE CASSETTE** | All 99 recorded requests no longer match the code; the gate refuses to judge old answers |
+
+A plain threshold ("pass rate above 80%") would have merged #1 and could not tell #3's two pushes apart.
+
+**Honest limits:** the verdicts use the LLM judge's own verdicts (uncalibrated) until human labels are added; with
+33 cases the gate can only resolve differences of a few points, and says so (#1).

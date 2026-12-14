@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PYTHONPATH: ${{ github.workspace }}
+      COLUMNS: "200"   # wide CLI output, so logs and the stale-cassette comment are not wrapped
     steps:
       - uses: actions/checkout@v4
         with:
@@ -82,9 +83,9 @@ jobs:
 
       # 3. Calibrated non-inferiority gate + contract + judge health; posts the sticky comment and the report.
       - name: CalibraGate
-        uses: Micky659/calibragate@053b15f34fad422829153ccfec41ea0db574fd0c
+        uses: Micky659/calibragate@2f0627965674492e13b2d4b8375042c810c504bd
         with:
           baseline: ${{ runner.temp }}/baseline.jsonl
           candidate: evidence/run.jsonl
           blame-file: ${{ steps.base.outputs.blame }}
-          version: git+https://github.com/Micky659/calibragate@053b15f34fad422829153ccfec41ea0db574fd0c
+          version: git+https://github.com/Micky659/calibragate@2f0627965674492e13b2d4b8375042c810c504bd
