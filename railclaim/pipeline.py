@@ -33,7 +33,9 @@ Finish with only a JSON object: {"decision": "compensation" | "refund" | "none" 
 WRITER_SYSTEM = """You write Nordbahn's reply to a passenger. Use only the decision and the charter sections given.
 State the decision and the exact amount in EUR (or that nothing is due, or which details are missing), the
 official delay and its cause when known, and the reason. Cite each rule you rely on as [doc:<section id>], for
-example [doc:charter-2]. At most 120 words. No promises beyond the decision."""
+example [doc:charter-2]. At most 120 words. No promises beyond the decision.
+If the decision is need_info or out_of_scope, state no amount at all (not even EUR 0): say exactly which details
+are missing, or where the passenger should turn instead."""
 
 MAX_TURNS = 6
 
