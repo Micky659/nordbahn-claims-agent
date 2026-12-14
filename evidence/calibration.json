@@ -1,0 +1,40 @@
+{
+  "fingerprint": "e73e68680c90",
+  "judge": {
+    "type": "llm",
+    "model": "deepseek-flash",
+    "function": ""
+  },
+  "created": 1797269355.73396,
+  "quality": {
+    "m0": 13,
+    "m1": 43,
+    "q0": 1.0,
+    "q1": 0.9792160307208486,
+    "q0_ci": [
+      0.7719046276458016,
+      0.9999999999999999
+    ],
+    "q1_ci": [
+      0.8832271222181113,
+      0.996604114459463
+    ],
+    "youden": 0.9792160307208486,
+    "youden_ci": [
+      0.7520525835138376,
+      1.0
+    ],
+    "kappa": 0.9512195121951218,
+    "agreement": 0.9821428571428571,
+    "n": 56
+  },
+  "disagreements": [
+    {
+      "case_id": "storm",
+      "human": 1,
+      "judge": 0,
+      "reason": "The reference decides no compensation is due given an official delay of 134 min caused by extreme weather, but the response instead declines to decide (need_info), asserting the delay is unrecorded and the cause unknown, which contradicts the reference.",
+      "output": "We cannot decide your claim yet, and no amount is currently due (EUR 0). The official delay is not recorded, and the cause is unknown. Compensation depends on the official delay recorded in Nordbahn's feed at your final destination, not on your estimate [doc:charter-5]. It also depends on the cause: no compensation is due for exceptional circumstances such as extreme weather, natural disasters, pe"
+    }
+  ]
+}
