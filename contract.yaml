@@ -1,0 +1,114 @@
+# CalibraGate behavioural contract. Mined from passing runs; edit freely.
+# severity: error fails the gate, warn is reported. Remove a rule to disable it.
+version: 1
+mined_from:
+  runs: 98
+  label: run
+  slack: 1.25
+  note: budgets are the max of 98 passing runs x 1.25; a fresh run from the same distribution exceeds a bound with
+    probability <= 0.010
+tools:
+  allowed:
+  - compute_compensation
+  - lookup_trip
+  - search_charter
+  required:
+  - search_charter
+  max_calls:
+    compute_compensation: 1
+    lookup_trip: 1
+    search_charter: 3
+  transitions:
+    START:
+      lookup_trip: 0.99
+      search_charter: 0.01
+    compute_compensation:
+      END: 0.908
+      search_charter: 0.01
+    lookup_trip:
+      search_charter: 0.99
+    search_charter:
+      END: 0.092
+      compute_compensation: 0.918
+      search_charter: 0.265
+  precedence:
+  - before: lookup_trip
+    after: compute_compensation
+    support: 90
+    severity: error
+  - before: search_charter
+    after: compute_compensation
+    support: 90
+    severity: error
+  arguments:
+    compute_compensation:
+      type: object
+      properties:
+        cancelled:
+          type: boolean
+        cause_class:
+          type: string
+        claim_date:
+          type:
+          - 'null'
+          - string
+        delay_minutes:
+          type: integer
+        ticket_price_eur:
+          type: number
+        travel_date:
+          type: string
+        travelled:
+          type: boolean
+      required:
+      - cancelled
+      - cause_class
+      - claim_date
+      - delay_minutes
+      - ticket_price_eur
+      - travel_date
+      - travelled
+    lookup_trip:
+      type: object
+      properties:
+        date:
+          type: string
+        train:
+          type: string
+      required:
+      - date
+      - train
+    search_charter:
+      type: object
+      properties:
+        query:
+          type: string
+      required:
+      - query
+  severity:
+    allowed: error
+    required: warn
+    max_calls: warn
+    transitions: warn
+    arguments: warn
+citations:
+  pattern: \[(?:doc|source|ref)[:# ]?([A-Za-z0-9_\-\.]+)\]
+  must_appear_in_tool_results: true
+  min_citations: 1
+  severity: error
+budgets:
+  tokens:
+    max: 9177.5
+    severity: warn
+  latency_ms:
+    max: 6995.0
+    severity: warn
+  tool_calls:
+    max: 7
+    severity: warn
+  llm_calls:
+    max: 8
+    severity: warn
+errors:
+  agent_exception: error
+  tool_error_unhandled: warn

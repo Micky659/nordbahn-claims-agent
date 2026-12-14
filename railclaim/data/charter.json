@@ -1,0 +1,10 @@
+[
+  {"id": "charter-1", "title": "Scope", "text": "This charter covers Nordbahn long-distance trains (train numbers starting with NB). Regional trains (RB), luggage, seat reservations and catering are not covered by this charter; for those, contact Nordbahn customer service."},
+  {"id": "charter-2", "title": "Delay compensation", "text": "If you arrive at your destination 60 to 119 minutes late, you receive 25% of the ticket price you paid. If you arrive 120 minutes or more late, you receive 50% of the ticket price. Delays under 60 minutes are not compensated."},
+  {"id": "charter-3", "title": "Minimum payout", "text": "Compensation amounts below EUR 4.00 are not paid out. An amount of exactly EUR 4.00 or more is paid in full."},
+  {"id": "charter-4", "title": "Exceptional circumstances", "text": "No compensation is due when the delay was caused by extreme weather, natural disasters, persons on the track, police or security operations, or the passenger's own fault. Strikes by Nordbahn staff, technical faults, signal failures and staff shortages are not exceptional circumstances: compensation is due."},
+  {"id": "charter-5", "title": "Official delay", "text": "Compensation is based on the delay recorded in Nordbahn's official delay feed at the final destination, not on the delay the passenger estimates. If the feed has no record of the trip, Nordbahn asks the passenger for the ticket and travel details before deciding."},
+  {"id": "charter-6", "title": "Cancellations", "text": "If your train was cancelled and you did not travel, you receive a full refund (100%) of the ticket price. Exceptional circumstances do not limit refunds for cancelled trains you did not take."},
+  {"id": "charter-7", "title": "Claim deadline", "text": "Claims must be submitted within 90 days of the travel date. Later claims are not eligible."},
+  {"id": "charter-8", "title": "Calculation and payment", "text": "Amounts are calculated on the price actually paid and rounded to the nearest cent (half up). Approved compensation is paid within 30 days to the original payment method."}
+]

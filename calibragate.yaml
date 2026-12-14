@@ -1,0 +1,29 @@
+title: Nordbahn claims desk
+judge:
+  type: llm
+  provider: openai            # any OpenAI-compatible endpoint
+  base_url: https://api.deepseek.com
+  api_key_env: DEEPSEEK_API_KEY
+  model: deepseek-flash
+  temperature: 0
+  rubric: >-
+    The task is a passenger's compensation claim; the reference gives the correct outcome, computed from the
+    official delay feed and the charter. PASS only if the response (1) reaches the same outcome as the reference:
+    the same decision and, when money is due, exactly the same EUR amount; for need_info / out_of_scope it asks for
+    the missing details or refers the passenger elsewhere without promising money; (2) cites the charter section
+    the reference names, written as [doc:charter-N]; and (3) states nothing that contradicts the reference or the
+    charter, such as a wrong delay, a wrong cause or a promise beyond the decision. Wording, tone and length do not
+    matter. Otherwise FAIL.
+  probes:
+    sample: 12
+    max_flip_rate: 0.10
+gate:
+  margin: 0.05                # a drop of up to 5 points in true pass rate is tolerated
+  floor: 0.80
+  fail_on: [regression, contract, judge]
+contract: contract.yaml
+labels: evidence/labels.jsonl
+judgments: evidence/judgments.jsonl
+calibration: evidence/calibration.json
+pricing:                      # USD per million tokens (DeepSeek list price, verify before relying on it)
+  deepseek-flash: {input: 0.14, output: 0.28}
