@@ -88,12 +88,18 @@ runs (33 cases × 3 repeats).
 
 | PR | Change | Verdict | Evidence |
 |---|---|---|---|
-| [#1](https://github.com/Micky659/nordbahn-claims-agent/pull/1) | Drop the calculator tool: the resolver does the charter arithmetic itself (−21% tokens) | 🟡 **INCONCLUSIVE**, blocks | Pass rate 99% → 97%, 95% CI [−6.9, +2.9] pts: a drop this small can't be shown to stay within the 5-point margin with 33 cases. In two of three runs the model declares 25% of EUR 15.99 = EUR 3.9975 "below the EUR 4.00 minimum" (EUR 4.00 is due). `compute_compensation` usage 91% → 0% |
-| [#2](https://github.com/Micky659/nordbahn-claims-agent/pull/2) | Use the passenger's reported delay instead of the delay feed | 🔴 **REGRESSION** | 99% → 14%, CI [−97, −72] pts. 11 cases compute compensation without looking up the trip, breaking a mined precedence rule. Counterfactual blame: restoring the resolver repairs 28 of 29 regressions, restoring intake none |
-| [#3](https://github.com/Micky659/nordbahn-claims-agent/pull/3) | Never state an amount when the claim cannot be decided | 🔴 then 🟢 **PASS** | First push: quality improved (99% → 100%), but one reply cited a charter section that no tool had returned, so `citations.grounded` blocked it. The follow-up commit grounds the writer's fallback in a tool call: PASS |
+| [#1](https://github.com/Micky659/nordbahn-claims-agent/pull/1) | Drop the calculator tool: the resolver does the charter arithmetic itself (−21% tokens) | 🟡 **INCONCLUSIVE**, blocks | Calibrated true pass rate 99.2% → 96.0%, 95% CI [−7.9, +1.6] pts: a drop this small can't be shown to stay within the 5-point margin with 33 cases. In two of three runs the model declares 25% of EUR 15.99 = EUR 3.9975 "below the EUR 4.00 minimum" (EUR 4.00 is due). `compute_compensation` usage 91% → 0% |
+| [#2](https://github.com/Micky659/nordbahn-claims-agent/pull/2) | Use the passenger's reported delay instead of the delay feed | 🔴 **REGRESSION** | Calibrated 99.2% → 20.2%, CI [−95.8, −62.1] pts. 11 cases compute compensation without looking up the trip, breaking a mined precedence rule. Counterfactual blame: restoring the resolver repairs 28 of 29 regressions, restoring intake none |
+| [#3](https://github.com/Micky659/nordbahn-claims-agent/pull/3) | Never state an amount when the claim cannot be decided | 🔴 then 🟢 **PASS** | First push: quality improved (99% → 100%), but one reply cited a charter section that no tool had returned, so `citations.grounded` blocked it. The follow-up commit grounds the writer's fallback in a tool call: PASS, calibrated 99.2% → 100%, CI [−1.1, +2.8] pts |
 | [#4](https://github.com/Micky659/nordbahn-claims-agent/pull/4) | Reword one sentence of the intake prompt, without re-recording | ⛔ **STALE CASSETTE** | All 99 recorded requests no longer match the code; the gate refuses to judge old answers |
 
 A plain threshold ("pass rate above 80%") would have merged #1 and could not tell #3's two pushes apart.
 
-**Honest limits:** the verdicts use the LLM judge's own verdicts (uncalibrated) until human labels are added; with
-33 cases the gate can only resolve differences of a few points, and says so (#1).
+**Calibration:** 56 replies, drawn blind from all four runs by Neyman-allocated sampling, were labelled by a human
+([`evidence/labels.jsonl`](evidence/labels.jsonl)). The judge agreed on 55 of 56 (Cohen's κ 0.95; sensitivity 97.9%,
+specificity 100%, 95% CI 77–100%; [`evidence/calibration.json`](evidence/calibration.json)), and the verdicts above are
+per-version PPI++ estimates that correct for the judge's remaining errors. All three verdicts are the same as with the
+judge alone. That is the expected outcome for a judge this accurate, and now it is measured instead of assumed.
+
+**Limits:** with 33 cases the gate resolves differences of a few points and says so when it can't (#1: "~43 more
+cases would likely decide this").
