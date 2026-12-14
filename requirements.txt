@@ -1,4 +1,4 @@
 httpx>=0.25
 pytest>=8
 # Pinned to the CalibraGate commit this demo was built against; switch to `calibragate>=0.2` once it is on PyPI.
-calibragate @ git+https://github.com/Micky659/calibragate@16bf1a5778a8c4f9b798f1816f2a0e41b15bcda1
+calibragate @ git+https://github.com/Micky659/calibragate@95494d818d62c0ad4ff02b56e1a68697ea61ef49

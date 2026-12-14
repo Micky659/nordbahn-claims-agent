@@ -64,9 +64,11 @@ def main() -> int:
         if code == 0:
             import json
 
-            verdict = json.loads((ROOT / ".calibragate" / "result.json").read_text(encoding="utf-8"))["verdict"]
+            result = json.loads((ROOT / ".calibragate" / "result.json").read_text(encoding="utf-8"))
+            verdict = result["verdict"]
             print(f"gate verdict against origin/{args.base}: {verdict}")
-            if verdict == "REGRESSION":
+            # blame explains quality regressions (cases that pass on the base and fail here), not contract breaks
+            if verdict == "REGRESSION" and result.get("case_status", {}).get("regressed"):
                 return cg("blame", runs[0], RUN, "--agent", AGENT, "--cases", CASES, "--live",
                           "--json", str(blame.relative_to(ROOT)))
     blame.unlink(missing_ok=True)  # a blame file for other runs would be ignored anyway; keep the repo honest
