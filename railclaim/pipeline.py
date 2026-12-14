@@ -9,7 +9,7 @@ from typing import Any
 import calibragate as cg
 
 from .llm import intake_model, resolver_model, writer_model
-from .tools import CHARTER, TOOL_FUNCS, TOOL_SPECS
+from .tools import CHARTER, TOOL_FUNCS, TOOL_SPECS, search_charter
 
 INTAKE_SYSTEM = """You extract a rail delay claim from a passenger's message into JSON with exactly these keys:
 {"train": string or null, "travel_date": "YYYY-MM-DD" or null, "ticket_price_eur": number or null,
@@ -38,6 +38,11 @@ If the decision is need_info or out_of_scope, state no amount at all (not even E
 are missing, or where the passenger should turn instead."""
 
 MAX_TURNS = 6
+
+FALLBACK_QUERIES = {
+    "need_info": "official delay feed record passenger ticket travel details",
+    "out_of_scope": "scope regional trains luggage reservations customer service",
+}
 
 
 def _json(text: str) -> dict[str, Any]:
@@ -87,7 +92,12 @@ def resolve(message: str, claim: dict[str, Any]) -> dict[str, Any]:
 @cg.agent("writer")
 def write(message: str, decision: dict[str, Any]) -> str:
     ids = [s for s in decision.get("sections") or [] if isinstance(s, str)]
-    sections = [s for s in CHARTER if s["id"] in ids] or [s for s in CHARTER if s["id"] in ("charter-1", "charter-5")]
+    sections = [s for s in CHARTER if s["id"] in ids]
+    if not sections:
+        # No section came with the decision: retrieve one through the tool, so every citation stays grounded
+        # in a recorded tool result instead of text the code injected.
+        query = FALLBACK_QUERIES.get(str(decision.get("decision")), str(decision.get("reason") or "scope"))
+        sections = search_charter(query)
     context = "\n".join(f"[{s['id']}] {s['title']}: {s['text']}" for s in sections)
     out = writer_model([
         {"role": "system", "content": WRITER_SYSTEM},
