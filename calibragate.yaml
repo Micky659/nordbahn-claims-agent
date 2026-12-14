@@ -20,7 +20,8 @@ judge:
 gate:
   margin: 0.05                # a drop of up to 5 points in true pass rate is tolerated
   floor: 0.80
-  fail_on: [regression, contract, judge]
+  # inconclusive blocks too: this desk pays out money, so "not shown to be safe" is not good enough to merge
+  fail_on: [regression, contract, judge, inconclusive]
 contract: contract.yaml
 labels: evidence/labels.jsonl
 judgments: evidence/judgments.jsonl

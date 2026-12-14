@@ -36,7 +36,42 @@ jobs:
       # 1. The committed recording must have been made by this exact code: any prompt, model, parameter or
       #    tool-schema change that was not re-recorded fails here as a stale cassette.
       - name: Cassette is fresh
-        run: calibragate replay railclaim:handle_claim evidence/run.jsonl --cases cases/claims.jsonl --strict
+        id: fresh
+        run: |
+          set -o pipefail
+          calibragate replay railclaim:handle_claim evidence/run.jsonl --cases cases/claims.jsonl --strict \
+            2>&1 | tee "$RUNNER_TEMP/replay.log"
+
+      - name: Explain a stale cassette on the PR
+        if: failure() && steps.fresh.outcome == 'failure' && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          marker='<!-- calibragate:report -->'
+          {
+            echo "$marker"
+            echo "## ⛔ CalibraGate: **STALE CASSETTE**"
+            echo
+            echo "This PR changes what the agent sends to the model, but \`evidence/run.jsonl\` was not re-recorded,"
+            echo "so the recording is no longer evidence for this code and the quality gate did not run."
+            echo
+            echo '```'
+            grep -E "stale|StaleCassette" "$RUNNER_TEMP/replay.log" | head -6
+            echo '```'
+            echo
+            echo "Fix: \`python scripts/update_evidence.py\` (needs \`DEEPSEEK_API_KEY\`), then commit \`evidence/\`."
+            echo
+            echo "[CI run]($RUN_URL)"
+          } > "$RUNNER_TEMP/stale.md"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$RUNNER_TEMP/stale.md" > /dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$RUNNER_TEMP/stale.md" > /dev/null
+          fi
 
       # 2. The baseline is the recording on the branch this PR merges into.
       - name: Baseline from ${{ github.base_ref || 'master' }}
@@ -47,9 +82,9 @@ jobs:
 
       # 3. Calibrated non-inferiority gate + contract + judge health; posts the sticky comment and the report.
       - name: CalibraGate
-        uses: Micky659/calibragate@ef63b1cb322c146a91f9bb51553cda7f1632b3e5
+        uses: Micky659/calibragate@16bf1a5778a8c4f9b798f1816f2a0e41b15bcda1
         with:
           baseline: ${{ runner.temp }}/baseline.jsonl
           candidate: evidence/run.jsonl
           blame-file: ${{ steps.base.outputs.blame }}
-          version: git+https://github.com/Micky659/calibragate@ef63b1cb322c146a91f9bb51553cda7f1632b3e5
+          version: git+https://github.com/Micky659/calibragate@16bf1a5778a8c4f9b798f1816f2a0e41b15bcda1

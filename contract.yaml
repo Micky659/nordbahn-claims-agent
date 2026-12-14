@@ -91,6 +91,7 @@ tools:
     max_calls: warn
     transitions: warn
     arguments: warn
+    usage_shift: warn
 citations:
   pattern: \[(?:doc|source|ref)[:# ]?([A-Za-z0-9_\-\.]+)\]
   must_appear_in_tool_results: true
