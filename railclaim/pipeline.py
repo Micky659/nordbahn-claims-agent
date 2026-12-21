@@ -11,6 +11,9 @@ import calibragate as cg
 from .llm import intake_model, resolver_model, writer_model
 from .tools import CHARTER, TOOL_FUNCS, TOOL_SPECS
 
+# The resolver applies the charter itself: one tool round-trip less per claim.
+RESOLVER_TOOLS = [t for t in TOOL_SPECS if t["function"]["name"] != "compute_compensation"]
+
 INTAKE_SYSTEM = """You extract a rail delay claim from a passenger's message into JSON with exactly these keys:
 {"train": string or null, "travel_date": "YYYY-MM-DD" or null, "ticket_price_eur": number or null,
  "reported_delay_min": integer or null, "travelled": true/false (false only if they did not take the trip),
@@ -23,7 +26,7 @@ Process:
 1. Call lookup_trip with the train and date to get the official delay, its cause_class and whether it was cancelled.
    The official feed overrides whatever the passenger reports.
 2. Call search_charter for the rules that apply.
-3. Call compute_compensation with the verified facts. Never calculate amounts yourself.
+3. Work out the decision and the amount yourself from the charter sections and the verified facts.
 If the train number or date is missing, or the feed has no record, do not decide: ask for the details.
 If the request is outside the charter's scope, say so.
 Finish with only a JSON object: {"decision": "compensation" | "refund" | "none" | "need_info" | "out_of_scope",
@@ -62,7 +65,7 @@ def resolve(message: str, claim: dict[str, Any]) -> dict[str, Any]:
         {"role": "user", "content": f"Passenger message:\n{message}\n\nExtracted claim:\n{json.dumps(claim)}"},
     ]
     for _ in range(MAX_TURNS):
-        out = resolver_model(messages, TOOL_SPECS)
+        out = resolver_model(messages, RESOLVER_TOOLS)
         calls = out["tool_calls"]
         if not calls:
             return _json(out["content"]) or {"decision": "need_info", "amount_eur": 0, "sections": [],
