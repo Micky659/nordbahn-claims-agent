@@ -1,0 +1,9 @@
+# The grading rules are read from master, so changing them needs the owner's review. Make the agent-gate check
+# required in branch protection and enable "Require review from Code Owners" for this file to take effect.
+/calibragate.yaml        @Micky659
+/evals/                  @Micky659
+/contract.yaml           @Micky659
+/cases/                  @Micky659
+/evidence/labels.jsonl   @Micky659
+/.github/workflows/      @Micky659
+/.github/CODEOWNERS      @Micky659
