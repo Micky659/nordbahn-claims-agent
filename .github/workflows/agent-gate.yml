@@ -41,11 +41,11 @@ jobs:
       # Replays evidence/run.jsonl against this code (STALE if it was not re-recorded), reads the baseline from
       # the base branch, grades under the base branch's rules, comments on the PR and uploads the report.
       - name: CalibraGate
-        uses: Micky659/calibragate@v0.3.0
+        uses: Micky659/calibragate@v0.4.0
         with:
           candidate: evidence/run.jsonl
           agent: railclaim:handle_claim
           cases: cases/claims.jsonl
           blame-file: ${{ steps.blame.outputs.file }}
           fix-hint: "run `python scripts/update_evidence.py` (needs DEEPSEEK_API_KEY), then commit evidence/"
-          version: calibragate==0.3.0
+          version: calibragate==0.4.0
