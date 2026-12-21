@@ -1,5 +1,6 @@
-# Gate every pull request that touches the agent. CI never calls a model: it replays the committed cassette
-# and judges from the committed judgment cache, so it is free, deterministic and needs no secrets.
+# Gate every pull request that touches the agent. CI never calls a model: it replays the committed cassette and
+# grades from the committed judgment cache, so it is free, deterministic and needs no secrets. The grading rules
+# (calibragate.yaml, cases, labels, contract) are read from the branch this PR merges into, not from the PR.
 name: agent-gate
 on:
   pull_request:
@@ -18,11 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     env:
       PYTHONPATH: ${{ github.workspace }}
-      COLUMNS: "200"   # wide CLI output, so logs and the stale-cassette comment are not wrapped
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 0   # rules and baseline come from the merge base
 
       - uses: actions/setup-python@v5
         with:
@@ -34,58 +34,18 @@ jobs:
       - name: Unit tests (tools and charter logic)
         run: python -m pytest -q tests
 
-      # 1. The committed recording must have been made by this exact code: any prompt, model, parameter or
-      #    tool-schema change that was not re-recorded fails here as a stale cassette.
-      - name: Cassette is fresh
-        id: fresh
-        run: |
-          set -o pipefail
-          calibragate replay railclaim:handle_claim evidence/run.jsonl --cases cases/claims.jsonl --strict \
-            2>&1 | tee "$RUNNER_TEMP/replay.log"
+      - name: Counterfactual blame computed where the model was reachable
+        id: blame
+        run: if [ -f evidence/blame.json ]; then echo "file=evidence/blame.json" >> "$GITHUB_OUTPUT"; fi
 
-      - name: Explain a stale cassette on the PR
-        if: failure() && steps.fresh.outcome == 'failure' && github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          marker='<!-- calibragate:report -->'
-          {
-            echo "$marker"
-            echo "## ⛔ CalibraGate: **STALE CASSETTE**"
-            echo
-            echo "This PR changes what the agent sends to the model, but \`evidence/run.jsonl\` was not re-recorded,"
-            echo "so the recording is no longer evidence for this code and the quality gate did not run."
-            echo
-            echo '```'
-            grep -E "stale|StaleCassette" "$RUNNER_TEMP/replay.log" | head -6
-            echo '```'
-            echo
-            echo "Fix: \`python scripts/update_evidence.py\` (needs \`DEEPSEEK_API_KEY\`), then commit \`evidence/\`."
-            echo
-            echo "[CI run]($RUN_URL)"
-          } > "$RUNNER_TEMP/stale.md"
-          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
-            --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n1)
-          if [ -n "$id" ]; then
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$RUNNER_TEMP/stale.md" > /dev/null
-          else
-            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$RUNNER_TEMP/stale.md" > /dev/null
-          fi
-
-      # 2. The baseline is the recording on the branch this PR merges into.
-      - name: Baseline from ${{ github.base_ref || 'master' }}
-        id: base
-        run: |
-          git show "origin/${{ github.base_ref || 'master' }}:evidence/run.jsonl" > "$RUNNER_TEMP/baseline.jsonl"
-          if [ -f evidence/blame.json ]; then echo "blame=evidence/blame.json" >> "$GITHUB_OUTPUT"; fi
-
-      # 3. Calibrated non-inferiority gate + contract + judge health; posts the sticky comment and the report.
+      # Replays evidence/run.jsonl against this code (STALE if it was not re-recorded), reads the baseline from
+      # the base branch, grades under the base branch's rules, comments on the PR and uploads the report.
       - name: CalibraGate
-        uses: Micky659/calibragate@2f0627965674492e13b2d4b8375042c810c504bd
+        uses: Micky659/calibragate@v0.3.0
         with:
-          baseline: ${{ runner.temp }}/baseline.jsonl
           candidate: evidence/run.jsonl
-          blame-file: ${{ steps.base.outputs.blame }}
-          version: git+https://github.com/Micky659/calibragate@2f0627965674492e13b2d4b8375042c810c504bd
+          agent: railclaim:handle_claim
+          cases: cases/claims.jsonl
+          blame-file: ${{ steps.blame.outputs.file }}
+          fix-hint: "run `python scripts/update_evidence.py` (needs DEEPSEEK_API_KEY), then commit evidence/"
+          version: calibragate==0.3.0
