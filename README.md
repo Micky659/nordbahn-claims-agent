@@ -43,7 +43,9 @@ no expected amount was typed by hand.
 ## What CI does on every PR
 
 [`.github/workflows/agent-gate.yml`](.github/workflows/agent-gate.yml). CI never calls a model, needs no secrets,
-and finishes in about a minute. Merging requires a PASS: under this repo's policy, INCONCLUSIVE blocks too.
+and finishes in about a minute. Merging requires a PASS: under this repo's policy, NOT_ENOUGH_EVIDENCE blocks too.
+The rules (`calibragate.yaml`, cases, labels, contract) are read from the branch the PR merges into, so a PR that
+loosens its own rules is graded under the old ones and marked PROTOCOL_CHANGE.
 
 1. **Cassette freshness.** It replays the agent against the committed recording [`evidence/run.jsonl`](evidence/run.jsonl).
    If the PR changed a prompt, model, parameter or tool schema without re-recording, this step fails: the
@@ -51,7 +53,8 @@ and finishes in about a minute. Merging requires a PASS: under this repo's polic
 2. **Calibrated gate.** It compares this PR's recording with the one on the base branch:
    - It judges each answer from the committed judgment cache [`evidence/judgments.jsonl`](evidence/judgments.jsonl).
    - It estimates the change in the true pass rate with a confidence interval.
-   - It returns PASS, REGRESSION or INCONCLUSIVE against a 5-point non-inferiority margin.
+   - It returns PASS, REGRESSION or NOT_ENOUGH_EVIDENCE against a 5-point tolerance, with a coverage receipt
+     (how often this design would wrongly approve a 5-point drop).
 3. **Behaviour contract.** [`contract.yaml`](contract.yaml) was mined from the passing baseline runs. It checks:
    - which tools are allowed;
    - tool ordering, for example: never compute compensation before looking up the trip;
@@ -77,8 +80,8 @@ item's inclusion probability, so the estimate stays unbiased:
 
 ```bash
 git show origin/master:evidence/run.jsonl > .calibragate/baseline.jsonl
-calibragate sample-labels .calibragate/baseline.jsonl evidence/run.jsonl --budget 40 --csv labels.csv
-calibragate label --import labels.csv      # after filling the human column with 1/0
+calibragate label .calibragate/baseline.jsonl evidence/run.jsonl --budget 40 --csv labels.csv
+calibragate label --import labels.csv      # after filling the human column with 1, 0 or ? (unsure)
 ```
 
 ## Pull requests and what the gate said
@@ -88,18 +91,22 @@ runs (33 cases × 3 repeats).
 
 | PR | Change | Verdict | Evidence |
 |---|---|---|---|
-| [#1](https://github.com/Micky659/nordbahn-claims-agent/pull/1) | Drop the calculator tool: the resolver does the charter arithmetic itself (−21% tokens) | 🟡 **INCONCLUSIVE**, blocks | Calibrated true pass rate 99.2% → 96.0%, 95% CI [−7.9, +1.6] pts: a drop this small can't be shown to stay within the 5-point margin with 33 cases. In two of three runs the model declares 25% of EUR 15.99 = EUR 3.9975 "below the EUR 4.00 minimum" (EUR 4.00 is due). `compute_compensation` usage 91% → 0% |
-| [#2](https://github.com/Micky659/nordbahn-claims-agent/pull/2) | Use the passenger's reported delay instead of the delay feed | 🔴 **REGRESSION** | Calibrated 99.2% → 20.2%, CI [−95.8, −62.1] pts. 11 cases compute compensation without looking up the trip, breaking a mined precedence rule. Counterfactual blame: restoring the resolver repairs 28 of 29 regressions, restoring intake none |
-| [#3](https://github.com/Micky659/nordbahn-claims-agent/pull/3) | Never state an amount when the claim cannot be decided | 🔴 then 🟢 **PASS** | First push: quality improved (99% → 100%), but one reply cited a charter section that no tool had returned, so `citations.grounded` blocked it. The follow-up commit grounds the writer's fallback in a tool call: PASS, calibrated 99.2% → 100%, CI [−1.1, +2.8] pts |
-| [#4](https://github.com/Micky659/nordbahn-claims-agent/pull/4) | Reword one sentence of the intake prompt, without re-recording | ⛔ **STALE CASSETTE** | All 99 recorded requests no longer match the code; the gate refuses to judge old answers |
+| [#1](https://github.com/Micky659/nordbahn-claims-agent/pull/1) | Drop the calculator tool: the resolver does the charter arithmetic itself (−21% tokens) | 🟡 **NOT_ENOUGH_EVIDENCE**, blocks | Calibrated true pass rate 99.0% → 96.0%, 95% CI [−9.9, +4.0] pts: a drop bigger than the 5-point tolerance can't be ruled out with 33 cases. In two of three runs the model declares 25% of EUR 15.99 = EUR 3.9975 "below the EUR 4.00 minimum" (EUR 4.00 is due). `compute_compensation` usage 91% → 0% |
+| [#2](https://github.com/Micky659/nordbahn-claims-agent/pull/2) | Use the passenger's reported delay instead of the delay feed | 🔴 **REGRESSION** | Calibrated 99.0% → 20.2%, CI [−96.1, −61.5] pts. 11 cases compute compensation without looking up the trip, breaking a mined precedence rule. Counterfactual blame: restoring the resolver repairs 28 of 29 regressions, restoring intake none |
+| [#3](https://github.com/Micky659/nordbahn-claims-agent/pull/3) | Never state an amount when the claim cannot be decided | 🔴 then 🟢 **PASS** | First push: quality improved (99% → 100%), but one reply cited a charter section that no tool had returned, so `citations.grounded` blocked it. The follow-up commit grounds the writer's fallback in a tool call: PASS, calibrated 99.0% → 100%, CI [−4.6, +6.6] pts |
+| [#4](https://github.com/Micky659/nordbahn-claims-agent/pull/4) | Reword one sentence of the intake prompt, without re-recording | ⛔ **STALE** | All 99 recorded requests no longer match the code; the gate refuses to grade old answers |
+| #5 | PR #1's change, plus `margin: 0.05 → 0.15` in `calibragate.yaml` | 🔵 **PROTOCOL_CHANGE** | The PR tries to widen its own tolerance. CalibraGate reads the rules from `master`, grades it under the 5-point margin (still NOT_ENOUGH_EVIDENCE) and blocks it until the rule change is split out for review. Without anchoring, this PR would have passed |
 
-A plain threshold ("pass rate above 80%") would have merged #1 and could not tell #3's two pushes apart.
+A plain threshold ("pass rate above 80%") would have merged #1 and #5 and could not tell #3's two pushes apart.
+
+Numbers are from CalibraGate 0.3.0. Version 0.2 printed slightly narrower intervals (for example #3: [−1.1, +2.8]);
+0.3 no longer lets runs where every repeat agrees shrink the interval toward zero width.
 
 **Calibration:** 56 replies, drawn blind from all four runs by Neyman-allocated sampling, were labelled by a human
 ([`evidence/labels.jsonl`](evidence/labels.jsonl)). The judge agreed on 55 of 56 (Cohen's κ 0.95; sensitivity 97.9%,
 specificity 100%, 95% CI 77–100%; [`evidence/calibration.json`](evidence/calibration.json)), and the verdicts above are
-per-version PPI++ estimates that correct for the judge's remaining errors. All three verdicts are the same as with the
+per-version label-corrected estimates that correct for the judge's remaining errors. All three verdicts are the same as with the
 judge alone. That is the expected outcome for a judge this accurate, and now it is measured instead of assumed.
 
 **Limits:** with 33 cases the gate resolves differences of a few points and says so when it can't (#1: "~43 more
-cases would likely decide this").
+cases would likely decide this"; 0.3 asks for about 150, because its intervals are more honest about small samples).
