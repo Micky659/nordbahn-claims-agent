@@ -129,3 +129,4 @@ PRs #1 to #5 predate the move to `calibragate/data`: their recordings are in `ev
 
 **Limits:** with 33 cases the gate resolves differences of a few points and says so when it can't (#1: "~43 more
 cases would likely decide this"; 0.3 asks for about 150, because its intervals are more honest about small samples).
+Verdicts are signed and kept on the calibragate/data branch.
