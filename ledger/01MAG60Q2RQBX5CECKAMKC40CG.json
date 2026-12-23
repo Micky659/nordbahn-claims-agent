@@ -1,0 +1,22 @@
+{
+ "ledger_version": "0",
+ "id": "01MAG60Q2RQBX5CECKAMKC40CG",
+ "kind": "label_batch",
+ "system": "Micky659/nordbahn-claims-agent",
+ "created_at": "2026-12-23T00:49:59Z",
+ "actor": "Micky659",
+ "body": {
+  "labels_file": "/home/runner/work/nordbahn-claims-agent/nordbahn-claims-agent/evidence/labels.jsonl",
+  "count": 56,
+  "batch_digest": "sha256:79919eec1ea048743b609184ba5b3aa79c6c07176a62771cd3d4453276906457",
+  "previous_batch": null,
+  "rubric_version": null
+ },
+ "integrity": {
+  "canonicalization": "RFC 8785 (JCS)",
+  "algorithm": "sha256",
+  "previous_record_digest": null,
+  "digest": "sha256:8e5afc1f940a31a4e66ff9e8e2ce0a33ea396ba0777531194d0b8976b5e7159c",
+  "signatures": []
+ }
+}

@@ -1,0 +1,363 @@
+{
+ "gvr_version": "0",
+ "$schema": "https://github.com/Micky659/calibragate/blob/master/schemas/gvr-v0.schema.json",
+ "id": "01MAG60Q13ZEZM3ZX9K1KH64P9",
+ "kind": "pull_request",
+ "created_at": "2026-12-23T00:49:59Z",
+ "system": "Micky659/nordbahn-claims-agent",
+ "producer": {
+  "name": "calibragate",
+  "version": "0.4.1",
+  "uri": "https://github.com/Micky659/calibragate"
+ },
+ "assurance_level": "AAL-1",
+ "subject": {
+  "repository": "Micky659/nordbahn-claims-agent",
+  "pull_request": "6",
+  "head_ref": "docs/first-signed-run",
+  "base_ref": "master",
+  "head_sha": "f65ff6789e3f6736623538ccbc4caf17c36daba3",
+  "base_label": "base",
+  "cand_label": "candidate",
+  "base_run": "d7a01b05b878",
+  "cand_run": "d7a01b05b878"
+ },
+ "protocol": {
+  "digest": "sha256:bce3526cba22465d4c4fb6fe8644f05e74c6e311209eaec57acc1026fee2e07a",
+  "source": "calibragate.yaml @ 12238a4b6d6e",
+  "read_from": "merge-base 12238a4b6d6e",
+  "changed_in_this_change": false,
+  "reasons": [],
+  "profile": "legacy",
+  "codeowners": true
+ },
+ "estimand": {
+  "name": "population",
+  "quantity": "change in true pass rate, PR minus baseline, paired by case",
+  "scope": "the population of cases",
+  "cases": 33,
+  "repeats": 3
+ },
+ "decision_rule": {
+  "rule": "PASS if lower bound >= -tolerance; REGRESSION if upper bound < 0; otherwise NOT_ENOUGH_EVIDENCE",
+  "tolerance": 0.05,
+  "alpha_one_sided": 0.025,
+  "alpha_nominal": 0.025,
+  "look": 1,
+  "ci_level": 0.95,
+  "floor": 0.8,
+  "sequential": null
+ },
+ "estimate": {
+  "estimator": "ppi",
+  "estimator_selection_reason": "21 + 21 human labels drawn from these two runs correct the AI grader on each version separately (base: the AI grader agreed with all 21 labels: λ = 1; PR: the AI grader agreed with all 21 labels: λ = 1)",
+  "point": 0.0,
+  "ci": [
+   -0.05621470430386067,
+   0.05621470430386067
+  ],
+  "base": 0.9898989898989898,
+  "cand": 0.9898989898989898,
+  "arms": {
+   "base": {
+    "estimate": 0.9898989898989898,
+    "ci": [
+     0.9501491912833333,
+     1.0
+    ],
+    "repeats": 3,
+    "run_id": "d7a01b05b878"
+   },
+   "cand": {
+    "estimate": 0.9898989898989898,
+    "ci": [
+     0.9501491912833333,
+     1.0
+    ],
+    "repeats": 3,
+    "run_id": "d7a01b05b878"
+   }
+  },
+  "coverage_receipt": {
+   "false_pass_at_boundary": 0.011,
+   "false_block_at_null": 0.01625,
+   "inconclusive_at_null": 0.93375,
+   "coverage_at_null": 0.97125,
+   "coverage_at_boundary": 0.9765,
+   "sims": 4000,
+   "design_digest": "sha256:703ff59e9d899d74",
+   "target_alpha": 0.025,
+   "plain": "designs like this wrongly approve a 5-pt regression 1.1% of the time (4,000 simulations)",
+   "assumes": "grader accuracy from the calibration set; labels modelled as a uniform sample at the observed rate"
+  }
+ },
+ "secondary_endpoints": {
+  "gate": "no secondary endpoints configured",
+  "endpoints": [],
+  "pareto_noninferior": null,
+  "blocking": []
+ },
+ "verdict": {
+  "outcome": "NOT_ENOUGH_EVIDENCE",
+  "certifying": false,
+  "blocking": true,
+  "verdict_under_base_protocol": null,
+  "reasons": [],
+  "next_action": {
+   "type": "add_cases",
+   "quantity": 9,
+   "est_cost_usd": 0.0,
+   "est_minutes": 0.0,
+   "plain": "~9 more test cases",
+   "alternatives": []
+  },
+  "plain_language": "Can't confirm this is safe yet for the case population: a drop bigger than the 5 points you allow can't be ruled out.",
+  "exit_code": 2
+ },
+ "evidence": {
+  "key": "ev_5f06dd1f3525a830c09b",
+  "completeness": {
+   "cases_paired": 33,
+   "cases_only_base": 0,
+   "cases_only_cand": 0,
+   "calibrated": true,
+   "nearest_substitutions": 0,
+   "stale_spans": 0,
+   "live_spans": 0,
+   "recorded_spans": 0
+  },
+  "traces": {
+   "base_run": "d7a01b05b878",
+   "cand_run": "d7a01b05b878",
+   "base_traces": 99,
+   "cand_traces": 99,
+   "store": null
+  },
+  "judge": {
+   "fingerprint": "e73e68680c90",
+   "type": "llm",
+   "model": "deepseek-flash",
+   "calibration": "current",
+   "kappa": 0.9512195121951218,
+   "sensitivity": 0.9792160307208486,
+   "specificity": 1.0,
+   "probes": "ran",
+   "transfer_audited": null
+  },
+  "labels": {
+   "base": 21,
+   "cand": 21,
+   "total": 56,
+   "unsure": {
+    "base": 0,
+    "cand": 0
+   },
+   "skipped": {
+    "base": 0,
+    "cand": 0
+   },
+   "batch_digest": "sha256:79919eec1ea048743b609184ba5b3aa79c6c07176a62771cd3d4453276906457"
+  },
+  "contract": {
+   "present": true,
+   "new_error_cases": 0
+  },
+  "attribution": null,
+  "controls": null,
+  "agent_queries": null,
+  "adequacy": {
+   "next_action": "add_cases",
+   "needed_cases": 9
+  },
+  "case_status": {
+   "same_pass": 32,
+   "flaky": 1
+  }
+ },
+ "reproducibility": {
+  "tool": "calibragate 0.4.1",
+  "python": "3.12.16",
+  "platform": "linux",
+  "base_run_id": "d7a01b05b878",
+  "cand_run_id": "d7a01b05b878",
+  "grader_fingerprint": "e73e68680c90",
+  "protocol_digest": "sha256:bce3526cba22465d4c4fb6fe8644f05e74c6e311209eaec57acc1026fee2e07a",
+  "command": [
+   "calibragate",
+   "check",
+   "baseline.jsonl",
+   "evidence/run.ref",
+   "--replay-report",
+   "replay.json",
+   "--baseline-ref",
+   "origin/master",
+   "--blame",
+   "--offline",
+   "--ledger",
+   "ledger-1",
+   "--sign",
+   "--report",
+   "report.html",
+   "--md",
+   "summary.md",
+   "--json",
+   "result.json",
+   "--gvr",
+   "gvr.json",
+   "--sarif",
+   "calibragate.sarif",
+   "--junit",
+   "junit.xml",
+   "--report-url",
+   "https://github.com/Micky659/nordbahn-claims-agent/actions/runs/51212133823"
+  ]
+ },
+ "oversight": {},
+ "compliance_refs": [
+  {
+   "framework": "EU AI Act",
+   "clause": "Art. 9(8)",
+   "evidence": "testing against prior defined metrics and probabilistic thresholds, before release",
+   "fields": [
+    "protocol",
+    "decision_rule",
+    "estimate",
+    "verdict"
+   ]
+  },
+  {
+   "framework": "EU AI Act",
+   "clause": "Art. 12",
+   "evidence": "automatic recording of events over the system's lifetime (logs)",
+   "fields": [
+    "integrity.previous_record_digest",
+    "id",
+    "created_at"
+   ]
+  },
+  {
+   "framework": "EU AI Act",
+   "clause": "Art. 14",
+   "evidence": "human oversight: people can override and their decisions are recorded",
+   "fields": [
+    "oversight",
+    "evidence.labels"
+   ]
+  },
+  {
+   "framework": "EU AI Act",
+   "clause": "Art. 15(1)",
+   "evidence": "declared levels of accuracy, with their uncertainty",
+   "fields": [
+    "estimate.ci",
+    "estimate.coverage_receipt"
+   ]
+  },
+  {
+   "framework": "ISO/IEC 42001",
+   "clause": "A.6.2.4",
+   "evidence": "AI system verification and validation",
+   "fields": [
+    "estimate",
+    "verdict",
+    "evidence.judge"
+   ]
+  },
+  {
+   "framework": "ISO/IEC 42001",
+   "clause": "A.6.2.5",
+   "evidence": "AI system deployment: changes approved and recorded",
+   "fields": [
+    "protocol",
+    "oversight"
+   ]
+  },
+  {
+   "framework": "ISO/IEC 42001",
+   "clause": "A.6.2.6",
+   "evidence": "operation and monitoring",
+   "fields": [
+    "evidence.controls",
+    "evidence.judge.drift"
+   ]
+  },
+  {
+   "framework": "ISO/IEC 42001",
+   "clause": "A.6.2.8",
+   "evidence": "event logs of the AI system",
+   "fields": [
+    "integrity",
+    "id"
+   ]
+  },
+  {
+   "framework": "ISO/IEC 42001",
+   "clause": "A.9.3",
+   "evidence": "objectives for responsible use: measured against declared tolerances",
+   "fields": [
+    "decision_rule.tolerance",
+    "secondary_endpoints"
+   ]
+  },
+  {
+   "framework": "NIST AI RMF 1.0",
+   "clause": "MEASURE 2.1",
+   "evidence": "test sets, metrics and details about the tools used are documented",
+   "fields": [
+    "estimand",
+    "reproducibility"
+   ]
+  },
+  {
+   "framework": "NIST AI RMF 1.0",
+   "clause": "MEASURE 2.5",
+   "evidence": "validity and reliability demonstrated, with limitations",
+   "fields": [
+    "estimate.coverage_receipt",
+    "evidence.completeness"
+   ]
+  },
+  {
+   "framework": "NIST AI RMF 1.0",
+   "clause": "MEASURE 4.2",
+   "evidence": "measurement results are validated by humans",
+   "fields": [
+    "evidence.labels"
+   ]
+  },
+  {
+   "framework": "NIST AI RMF 1.0",
+   "clause": "MANAGE 4.1",
+   "evidence": "post-deployment monitoring and change management",
+   "fields": [
+    "evidence.controls",
+    "protocol"
+   ]
+  },
+  {
+   "framework": "SOC 2 (2017 TSC)",
+   "clause": "CC8.1",
+   "evidence": "changes are authorised, tested and approved before release",
+   "fields": [
+    "verdict",
+    "protocol",
+    "oversight"
+   ]
+  },
+  {
+   "framework": "SOC 2 (2017 TSC)",
+   "clause": "CC7.2",
+   "evidence": "anomalies are monitored and evaluated",
+   "fields": [
+    "evidence.controls"
+   ]
+  }
+ ],
+ "integrity": {
+  "canonicalization": "RFC 8785 (JCS)",
+  "algorithm": "sha256",
+  "previous_record_digest": "sha256:8e5afc1f940a31a4e66ff9e8e2ce0a33ea396ba0777531194d0b8976b5e7159c",
+  "digest": "sha256:da6246c5bd712db21156a4dcc72c630ae6310279f253684bac6441d2eb4dfda9",
+  "signatures": []
+ }
+}
