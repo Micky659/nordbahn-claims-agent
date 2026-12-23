@@ -1,3 +1,3 @@
 httpx>=0.25
 pytest>=8
-calibragate==0.4.0
+calibragate==0.4.1

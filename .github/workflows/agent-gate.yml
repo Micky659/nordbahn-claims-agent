@@ -1,14 +1,19 @@
-# Gate every pull request that touches the agent. CI never calls a model: it replays the committed cassette and
-# grades from the committed judgment cache, so it is free, deterministic and needs no secrets. The grading rules
+# Gate every pull request that touches the agent. CI never calls a model: it replays the recording and grades from
+# the committed judgment cache, so it is free, deterministic and needs no secrets. The grading rules
 # (calibragate.yaml, cases, labels, contract) are read from the branch this PR merges into, not from the PR.
+#
+# Recordings and verdict records live on the orphan branch calibragate/data. A PR commits only evidence/run.ref, one
+# line that pins its recording by digest, so nobody can swap the recording that master points to.
 name: agent-gate
 on:
   pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write        # append the verdict record to calibragate/data (never to a code branch)
+  id-token: write        # sign that record with Sigstore: keyless, the identity is this workflow
   pull-requests: write   # sticky PR comment
+  checks: write          # check run with file:line annotations
 
 concurrency:
   group: agent-gate-${{ github.ref }}
@@ -38,14 +43,18 @@ jobs:
         id: blame
         run: if [ -f evidence/blame.json ]; then echo "file=evidence/blame.json" >> "$GITHUB_OUTPUT"; fi
 
-      # Replays evidence/run.jsonl against this code (STALE if it was not re-recorded), reads the baseline from
-      # the base branch, grades under the base branch's rules, comments on the PR and uploads the report.
+      # Replays the recording named by evidence/run.ref against this code (STALE if it was not re-recorded), reads the
+      # baseline from the base branch, grades under the base branch's rules, comments on the PR, uploads the report
+      # and appends a signed record to the ledger.
       - name: CalibraGate
-        uses: Micky659/calibragate@v0.4.0
+        uses: Micky659/calibragate@v0.4.1
         with:
-          candidate: evidence/run.jsonl
+          candidate: evidence/run.ref
           agent: railclaim:handle_claim
           cases: cases/claims.jsonl
           blame-file: ${{ steps.blame.outputs.file }}
-          fix-hint: "run `python scripts/update_evidence.py` (needs DEEPSEEK_API_KEY), then commit evidence/"
-          version: calibragate==0.4.0
+          fix-hint: "run `python scripts/update_evidence.py` (needs DEEPSEEK_API_KEY), run `calibragate store push`, then commit evidence/"
+          ledger: ledger
+          ledger-store: branch
+          sign: "true"
+          version: calibragate==0.4.1

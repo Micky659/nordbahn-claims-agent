@@ -47,8 +47,10 @@ and finishes in about a minute. Merging requires a PASS: under this repo's polic
 The rules (`calibragate.yaml`, cases, labels, contract) are read from the branch the PR merges into, so a PR that
 loosens its own rules is graded under the old ones and marked PROTOCOL_CHANGE.
 
-1. **Cassette freshness.** It replays the agent against the committed recording [`evidence/run.jsonl`](evidence/run.jsonl).
-   If the PR changed a prompt, model, parameter or tool schema without re-recording, this step fails: the
+1. **Freshness.** It replays the agent against its recording. A PR commits one line,
+   [`evidence/run.ref`](evidence/run.ref), which names a recording on the orphan branch
+   [`calibragate/data`](https://github.com/Micky659/nordbahn-claims-agent/tree/calibragate/data) and pins it by SHA-256
+   digest, so 2.8 MB of traces stay out of the diff and nobody can swap `master`'s baseline. If the PR changed a prompt, model, parameter or tool schema without re-recording, this step fails: the
    recording is no longer evidence for this code.
 2. **Calibrated gate.** It compares this PR's recording with the one on the base branch:
    - It judges each answer from the committed judgment cache [`evidence/judgments.jsonl`](evidence/judgments.jsonl).
@@ -64,6 +66,19 @@ loosens its own rules is graded under the old ones and marked PROTOCOL_CHANGE.
 4. **Blame.** When a PR regresses, [`evidence/blame.json`](evidence/blame.json) says which step caused it. It is
    computed by counterfactual replay when the PR is recorded.
 5. **Report.** The verdict is posted as a sticky PR comment and uploaded as an interactive HTML report artifact.
+6. **Record.** The verdict becomes a hash-chained record under `ledger/` on `calibragate/data`, signed with Sigstore.
+   The signature is keyless: the signer is this repository's workflow, not a secret someone holds.
+
+To check a record yourself:
+
+```bash
+git fetch origin calibragate/data && git worktree add ../nordbahn-data origin/calibragate/data
+pip install "calibragate[sign]" && calibragate verify ../nordbahn-data/ledger   # chain, digests and signatures
+# one record, with cosign; RECORD is a file name without .json, N the pull request number
+cosign verify-blob ../nordbahn-data/ledger/RECORD.json --bundle ../nordbahn-data/ledger/RECORD.sigstore.json \
+  --certificate-identity "https://github.com/Micky659/nordbahn-claims-agent/.github/workflows/agent-gate.yml@refs/pull/N/merge" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
+```
 
 ## Changing the agent
 
@@ -71,6 +86,7 @@ loosens its own rules is graded under the old ones and marked PROTOCOL_CHANGE.
 pip install -r requirements.txt
 export DEEPSEEK_API_KEY=...                # recording only; CI never needs it
 python scripts/update_evidence.py          # re-record, judge, and blame if it regressed
+calibragate store push                     # the recording, to calibragate/data
 git add evidence && git commit
 ```
 
@@ -79,8 +95,8 @@ of both versions. The sampler draws the items that most reduce the uncertainty o
 item's inclusion probability, so the estimate stays unbiased:
 
 ```bash
-git show origin/master:evidence/run.jsonl > .calibragate/baseline.jsonl
-calibragate label .calibragate/baseline.jsonl evidence/run.jsonl --budget 40 --csv labels.csv
+git show origin/master:evidence/run.ref > .calibragate/baseline.ref
+calibragate label .calibragate/baseline.ref evidence/run.ref --budget 40 --csv labels.csv
 calibragate label --import labels.csv      # after filling the human column with 1, 0 or ? (unsure)
 ```
 
@@ -107,6 +123,9 @@ Numbers are from CalibraGate 0.3.0. Version 0.2 printed slightly narrower interv
 specificity 100%, 95% CI 77–100%; [`evidence/calibration.json`](evidence/calibration.json)), and the verdicts above are
 per-version label-corrected estimates that correct for the judge's remaining errors. All three verdicts are the same as with the
 judge alone. That is the expected outcome for a judge this accurate, and now it is measured instead of assumed.
+
+PRs #1 to #5 predate the move to `calibragate/data`: their recordings are in `evidence/run.jsonl`, which stays on
+`master`, unchanged, only so that those pull requests keep their history.
 
 **Limits:** with 33 cases the gate resolves differences of a few points and says so when it can't (#1: "~43 more
 cases would likely decide this"; 0.3 asks for about 150, because its intervals are more honest about small samples).
